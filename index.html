@@ -16,9 +16,71 @@
 <style>
 html,body{margin:0;height:100%;background:#2b4527}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:#2b4527}
-@media(prefers-color-scheme:dark){html,body,iframe{background:#14231a}}</style>
+#av{position:fixed;inset:0;z-index:2;overflow:auto;background:#e6ebd2;color:#1c2f1b;font:16px/1.35 'Hanken Grotesk',system-ui,-apple-system,sans-serif}
+#av[hidden]{display:none}
+#av>div{max-width:440px;min-height:100%;margin:0 auto;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 34px) 20px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:22px}
+#av img{width:76px;height:76px;border-radius:19px}
+#av h1{margin:0;font:700 34px/1.08 'Bricolage Grotesque','Hanken Grotesk',system-ui,sans-serif;letter-spacing:-1px}
+#av p{margin:0}#av .s{margin-top:10px;font-size:17px;color:#3b5232}
+#av ul{margin:0;padding:6px 18px;list-style:none;background:#f8f7e8;border-radius:22px}
+#av li{display:flex;gap:14px;align-items:center;min-height:66px}#av li+li{border-top:1px solid #dfe6c6}
+#av svg{flex:none;stroke:#7d5019}
+#av .b{margin-top:auto;display:flex;flex-direction:column;gap:10px;text-align:center}
+#av button{min-height:54px;border:0;border-radius:17px;font:700 17px 'Hanken Grotesk',system-ui,sans-serif;background:#d9a041;color:#1c2f1b;cursor:pointer}
+#av button+button{min-height:48px;background:none;color:inherit;font-weight:600;font-size:16px}
+#av button:disabled{opacity:.6}#av .n{font-size:14.5px;color:#4a5e38}
+#av :focus-visible{outline:3px solid #2b4527;outline-offset:2px}
+@media(prefers-color-scheme:dark){html,body,iframe{background:#14231a}#av{background:#14231a;color:#eef0dc}#av ul{background:#21362a}#av li+li{border-color:#33503a}#av svg{stroke:#f0c04a}#av .s,#av .n{color:#b9cfa6}#av :focus-visible{outline-color:#f0c04a}}
+</style>
 </head>
 <body>
-<iframe src="https://script.google.com/macros/s/AKfycbwNNmE6hcq_HrZpui-QocVt_KnK2WugO9oxKE0bNAoiXn2-NDTosuINzO2sW9Hr965g8g/exec" allow="clipboard-write" title="LukApp"></iframe>
+<iframe id="app" src="https://script.google.com/macros/s/AKfycbwNNmE6hcq_HrZpui-QocVt_KnK2WugO9oxKE0bNAoiXn2-NDTosuINzO2sW9Hr965g8g/exec" allow="clipboard-write" title="LukApp"></iframe>
+<div id="av" role="dialog" aria-modal="true" aria-labelledby="avT" hidden><div>
+<img src="icon-192.png?v=2" alt="">
+<div><h1 id="avT">Avisos en tu iPhone y tu reloj</h1><p class="s">Te avisa aunque tengas la app cerrada.</p></div>
+<ul>
+<li><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 11h18M7 15h3"/></svg><p><b>Dinero.</b> Lo que entra y sale, y si algo es raro</p></li>
+<li><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><p><b>Salud.</b> Comidas, pasos y entrenos</p></li>
+<li><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg><p><b>Tu día.</b> Buenos días y resumen de la noche</p></li>
+</ul>
+<div class="b"><button type="button" id="avS">Encender avisos</button><button type="button" id="avN">Ahora no</button><p class="n" id="avM" role="status">Después te pedirá permiso: toca Permitir.</p></div>
+</div></div>
+<script>
+(function () {
+// La app va dentro del marco, en las direcciones de Google Apps Script. Solo se le contesta a ella.
+var GAS = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/, $ = function (i) { return document.getElementById(i); };
+var A = null, reg = null, clave = '', ir = (location.search.match(/[?&]ir=([a-z]{2,12})(?:&|$)/) || [])[1] || '';
+if (ir) history.replaceState(null, '', location.pathname);
+var ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+var listo = ok ? navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (r) { reg = r; }).catch(function () { ok = false; }) : Promise.resolve();
+function di(que, x) { if (A) A.w.postMessage(Object.assign({ lk: 1, que: que }, x || {}), A.o); }
+function sub() { return reg ? reg.pushManager.getSubscription() : Promise.resolve(null); }
+function bytes(s) { s = atob(s.replace(/-/g, '+').replace(/_/g, '/')); var b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+function igual(s, k) { var a = s.options && s.options.applicationServerKey; if (!a) return true; a = new Uint8Array(a); var b = bytes(k); return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
+function apunta(k) { return sub().then(function (s) { if (s && igual(s, k)) return s; return (s ? s.unsubscribe() : Promise.resolve()).then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(k) }); }); }); }
+function estado() { return listo.then(sub).catch(function () { return null; }).then(function (s) { di('estado', { ok: ok, permiso: ok ? Notification.permission : '', e: s ? s.endpoint : '', app: app, ios: ios, ir: ir }); ir = ''; }); }
+function cierra() { $('av').hidden = true; $('app').inert = false; $('avS').disabled = false; }
+window.addEventListener('message', function (ev) {
+var m = ev.data; if (!GAS.test(ev.origin) || !m || !m.lk) return; A = { w: ev.source, o: ev.origin };
+if (m.que === 'hola') estado();
+else if (m.que === 'cierra') cierra();
+else if (m.que === 'sub') listo.then(sub).then(function (s) { if (s) di('sub', { sub: s.toJSON() }); });
+else if (m.que === 'quita') listo.then(sub).then(function (s) { if (s) s.unsubscribe(); });
+else if (m.que === 'renueva' && ok && Notification.permission === 'granted') { clave = String(m.clave || ''); listo.then(function () { return apunta(clave); }).then(function (s) { di('sub', { sub: s.toJSON() }); }).catch(function () { }); }
+else if (m.que === 'pide' && ok) { clave = String(m.clave || ''); if (!ios) $('avT').textContent = 'Avisos de LukApp'; $('avM').textContent = 'Después te pedirá permiso: toca Permitir.'; $('avS').disabled = false; $('av').hidden = false; $('app').inert = true; $('avS').focus(); }
+});
+$('avN').onclick = function () { cierra(); di('no'); };
+$('avS').onclick = function () {
+var b = this; b.disabled = true;
+Notification.requestPermission().then(function (p) {
+if (p !== 'granted') { cierra(); di('no', { motivo: p === 'denied' ? 'El permiso se ha quedado cerrado' : '' }); return; }
+$('avM').textContent = 'Encendiendo…'; setTimeout(function () { if (!$('av').hidden) cierra(); }, 45000);
+return listo.then(function () { return apunta(clave); }).then(function (s) { di('sub', { sub: s.toJSON(), nuevo: true }); });
+}).catch(function (e) { b.disabled = false; $('avM').textContent = 'No se ha podido. Prueba otra vez.'; console.error(e); });
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.lk && /^[a-z]{2,12}$/.test(e.data.ir || '')) { if (A) di('ir', { ir: e.data.ir }); else ir = e.data.ir; } });
+})();
+</script>
 </body>
 </html>
