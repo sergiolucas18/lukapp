@@ -30,11 +30,19 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;padding-top:env(sa
 #av button+button{min-height:48px;background:none;color:inherit;font-weight:600;font-size:16px}
 #av button:disabled{opacity:.6}#av .n{font-size:14.5px;color:#4a5e38}
 #av :focus-visible{outline:3px solid #2b4527;outline-offset:2px}
-@media(prefers-color-scheme:dark){html,body,iframe{background:#14231a}#av{background:#14231a;color:#eef0dc}#av ul{background:#21362a}#av li+li{border-color:#33503a}#av svg{stroke:#f0c04a}#av .s,#av .n{color:#b9cfa6}#av :focus-visible{outline-color:#f0c04a}}
+#car{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:#2b4527;color:#eef0dc;font:600 17px/1.35 'Hanken Grotesk',system-ui,-apple-system,sans-serif;text-align:center;transition:opacity .25s}
+#car.ya{opacity:0;pointer-events:none}#car[hidden]{display:none}
+#car img{width:112px;height:112px;border-radius:27px}
+#car i{width:112px;height:5px;border-radius:3px;background:rgba(238,240,220,.2);overflow:hidden}#car i:after{content:'';display:block;width:40%;height:100%;border-radius:3px;background:#d9a041;animation:car 1.3s ease-in-out infinite alternate}
+#car p{margin:0;min-height:23px}
+@keyframes car{to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){#car{transition:none}#car i:after{animation:none;width:100%}}
+@media(prefers-color-scheme:dark){html,body,iframe,#car{background:#14231a}#av{background:#14231a;color:#eef0dc}#av ul{background:#21362a}#av li+li{border-color:#33503a}#av svg{stroke:#f0c04a}#av .s,#av .n{color:#b9cfa6}#av :focus-visible{outline-color:#f0c04a}}
 </style>
 </head>
 <body>
 <iframe id="app" src="https://script.google.com/macros/s/AKfycbwNNmE6hcq_HrZpui-QocVt_KnK2WugO9oxKE0bNAoiXn2-NDTosuINzO2sW9Hr965g8g/exec" allow="clipboard-write" title="LukApp"></iframe>
+<div id="car" role="status"><img src="icon-192.png?v=2" alt="Abriendo LukApp"><i aria-hidden="true"></i><p id="carT"></p></div>
 <div id="av" role="dialog" aria-modal="true" aria-labelledby="avT" hidden><div>
 <img src="icon-192.png?v=2" alt="">
 <div><h1 id="avT">Avisos en tu iPhone y tu reloj</h1><p class="s">Te avisa aunque tengas la app cerrada.</p></div>
@@ -49,6 +57,10 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;padding-top:env(sa
 (function () {
 // La app va dentro del marco, en las direcciones de Google Apps Script. Solo se le contesta a ella.
 var GAS = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/, $ = function (i) { return document.getElementById(i); };
+// La pantalla de carga se va cuando la app saluda. Si no saluda (un fallo de Google, por ejemplo), se va sola para que se vea qué pasa
+function carga() { var c = $('car'); if (c.className) return; c.className = 'ya'; setTimeout(function () { c.hidden = true; }, 300); }
+$('app').addEventListener('load', function () { setTimeout(carga, 8000); }); setTimeout(carga, 40000);
+setTimeout(function () { if (!$('car').className) $('carT').textContent = navigator.onLine === false ? 'No hay conexión' : 'Google está tardando un poco más'; }, 9000);
 var A = null, reg = null, clave = '', ir = (location.search.match(/[?&]ir=([a-z]{2,12})(?:&|$)/) || [])[1] || '';
 if (ir) history.replaceState(null, '', location.pathname);
 var ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -62,7 +74,7 @@ function apunta(k) { return sub().then(function (s) { if (s && igual(s, k)) retu
 function estado() { return listo.then(sub).catch(function () { return null; }).then(function (s) { di('estado', { ok: ok, permiso: ok ? Notification.permission : '', e: s ? s.endpoint : '', app: app, ios: ios, ir: ir }); ir = ''; }); }
 function cierra() { $('av').hidden = true; $('app').inert = false; $('avS').disabled = false; }
 window.addEventListener('message', function (ev) {
-var m = ev.data; if (!GAS.test(ev.origin) || !m || !m.lk) return; A = { w: ev.source, o: ev.origin };
+var m = ev.data; if (!GAS.test(ev.origin) || !m || !m.lk) return; A = { w: ev.source, o: ev.origin }; carga();
 if (m.que === 'hola') estado();
 else if (m.que === 'cierra') cierra();
 else if (m.que === 'sub') listo.then(sub).then(function (s) { if (s) di('sub', { sub: s.toJSON() }); });
